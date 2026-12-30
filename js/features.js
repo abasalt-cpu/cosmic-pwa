@@ -247,11 +247,14 @@ function occasionBannerHTML(){
   return `<div class="cc-occ"><span class="og">${o.glyph}</span><div class="ot"><b>${o.title} مبارک!</b> ${o.text}</div></div>`;
 }
 // ---------- تایل‌های منوی خانه ----------
+// [1.3.9] چیدمانِ جدیدِ خانه به درخواستِ خودت: طالع هفته از خانه حذف شد؛
+// فال تاروت جای طالع هفته، زایچه‌ی تقریبی جای فال تاروت و مناجات جای زایچه رفت؛
+// استخاره هم جایِ مناجات نشست (خودِ بخشِ طالع هفته سرِ جایشان هست، فقط تایلش از خانه رفت).
 function newFeatureTilesHTML(){
   return `
       <div class="menu-tile" onclick="showCoffeeFal()"><img src="icons/menu/icon_coffee.webp" class="icon-img" loading="lazy" width="88" height="88" decoding="async" alt=""><span class="label">فال قهوه</span></div>
-      <div class="menu-tile" onclick="showTarotFal()"><img src="icons/menu/icon_tarot.webp" class="icon-img" loading="lazy" width="88" height="88" decoding="async" alt=""><span class="label">فال تاروت</span></div>
-      <div class="menu-tile" onclick="showWeeklyFal()"><img src="icons/menu/icon_weekly.webp" class="icon-img" loading="lazy" width="88" height="88" decoding="async" alt=""><span class="label">طالع هفته</span></div>`;
+      <div class="menu-tile" onclick="showNatalEntry()"><img src="icons/menu/icon_natal.webp" class="icon-img" loading="lazy" width="88" height="88" decoding="async" alt=""><span class="label">زایچه‌ی تقریبی</span></div>
+      <div class="menu-tile" onclick="showTarotFal()"><img src="icons/menu/icon_tarot.webp" class="icon-img" loading="lazy" width="88" height="88" decoding="async" alt=""><span class="label">فال تاروت</span></div>`;
 }
 // ---------- سهمیه‌ی رایگان + هدیه ----------
 function ccCanUse(f){
@@ -755,5 +758,132 @@ function ccWeekShare(si){
     lines:[pick('overall'), pick('love'), pick('work')],
     art:'icons/menu/icon_weekly.webp',
     file:'weekly-'+s.name
+  });
+}
+
+// ---------- 📖 [1.3.9] استخاره با قرآن کریم ----------
+// داده‌ها در js/estekhare_data.js: ۳۰۲ صفحه‌ی فردِ مصحفِ عثمان طه
+// (منبع: مرکز تحقیقات رایانه‌ای قائمیه اصفهان، ghbook.ir).
+// کاملاً آفلاین روی خودِ دستگاه؛ سهمیه و قفل ندارد — همیشه رایگان است.
+// موضوعِ استخاره (عمومی/تجارت/ازدواج) تعبییرِ همان موضوع را از صفحه‌ی باز‌شده نشان می‌دهد.
+// انتخابِ صفحه با crypto.getRandomValues انجام می‌شود (اگر نبود، Math.random) —
+// یعنی هر استخاره یک صفحه‌ی تازه است و به سهمیه‌ی روزانه کاری ندارد.
+(function(){
+  if(document.getElementById('cc-estk-css')) return;
+  const st=document.createElement('style'); st.id='cc-estk-css';
+  st.textContent=`
+.cc-estk-cats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 6px;}
+.cc-verd{display:inline-block; padding:8px 24px; border-radius:999px; font-weight:800; font-size:15px;
+  border:1.5px solid; margin:4px 0 10px; line-height:1.8;}
+.cc-verd.vgood2{color:#9ff5be; border-color:#9ff5be88; background:#10b9812e; text-shadow:0 0 12px #34d39955;}
+.cc-verd.vgood{color:#a7f3b9; border-color:#a7f3b066; background:#0e3f2a66;}
+.cc-verd.vmid{color:#ffd98a; border-color:#e8b84b88; background:#7a5a1e2e;}
+.cc-verd.vbad{color:#ffadad; border-color:#ffadad66; background:#5f1d1d44;}
+.cc-verd.vbad2{color:#ff8f8f; border-color:#ff8f8faa; background:#7f1d1d66; text-shadow:0 0 12px #ff4d4d55;}
+.cc-ayah{font-size:17px; line-height:2.45; text-align:center; color:#f3ecd4; margin:6px 0 12px;
+  text-shadow:0 1px 2px #00000066;}
+.cc-estk-tr{font-size:13.5px; line-height:2.15; color:var(--text-dim); text-align:justify; text-align-last:right;}
+.cc-estk-note{font-size:12px; color:#ffd98a; border:1px dashed #e8b84b55; border-radius:12px; padding:8px 12px; margin-top:10px; line-height:1.9;}
+.cc-estk-src{font-size:11.5px; color:var(--text-dim); text-align:center; margin-top:10px; line-height:1.9;}
+`;
+  document.head.appendChild(st);
+})();
+var __estkCat='general';
+var __estkLast=null;
+var CC_ESTK_CATS=[
+  {key:'general',  g:'🌟', label:'عمومی',           field:'g', title:'تعبیرِ عمومی'},
+  {key:'trade',    g:'💼', label:'تجارت و معامله', field:'t', title:'تعبیرِ تجارت و معامله'},
+  {key:'marriage', g:'💍', label:'ازدواج',          field:'m', title:'تعبیرِ ازدواج'}
+];
+function ccEstkCatIdx(){
+  for(var i=0;i<CC_ESTK_CATS.length;i++){ if(CC_ESTK_CATS[i].key===__estkCat) return i; }
+  return 0;
+}
+function ccEstkCat(k){ __estkCat=k; showEstekhare(); }
+function ccEstkReady(){
+  return (typeof ESTEKHARE_PAGES!=='undefined' && ESTEKHARE_PAGES && ESTEKHARE_PAGES.length);
+}
+function showEstekhare(){
+  if(!ccEstkReady()){ ccToast('فایلِ استخاره هنوز کامل بارگذاری نشده — یک لحظه بعد دوباره باز کن 📖'); return; }
+  render(`${backBtn('showHome()')}${pageHead('📖','استخاره با قرآن','نیّتت را در دل داشته باش؛ موضوع را انتخاب کن و صفحه‌ی استخاره‌ات باز می‌شود.')}
+    <div class="card">
+      <img src="icons/menu/icon_estekhare.webp" class="cc-hero" alt="" width="190" height="190" loading="lazy" decoding="async">
+      <p class="cc-limit">بر اساس مصحفِ عثمان طه — یکی از ${toFa(ESTEKHARE_PAGES.length)} صفحه‌ی فردِ قرآن باز می‌شود</p>
+      <div class="cc-estk-cats">
+        ${CC_ESTK_CATS.map((c)=>`<div class="cc-wchip ${c.key===__estkCat?'on':''}" onclick="ccEstkCat('${c.key}')"><div class="g">${c.g}</div><div class="nm">${c.label}</div></div>`).join('')}
+      </div>
+      <button class="btn" onclick="ccEstkDraw()">📖 استخاره بگیر</button>
+      <p class="cc-limit">همیشه رایگان و کاملاً آفلاین — بدون سهمیه‌ی روزانه ✨</p>
+    </div>
+    <p class="small-note center">برای یک موضوعِ معیّن، از گرفتنِ استخاره‌های پی‌درپی خودداری کن؛ نتیجه را در کنارِ مشورت و تفکّر به کار ببر.</p>`);
+}
+function ccEstkRand(){
+  const N=ESTEKHARE_PAGES.length;
+  try{
+    const u=new Uint32Array(1);
+    (window.crypto||crypto).getRandomValues(u);
+    return u[0]%N;
+  }catch(e){
+    return Math.floor(Math.random()*N);
+  }
+}
+function ccEstkLvClass(lv){
+  const l=String(lv||'');
+  if(l.indexOf('بسیار بد')>=0) return 'vbad2';
+  if(l.indexOf('بد')>=0) return 'vbad';
+  if(l.indexOf('میانه')>=0) return 'vmid';
+  if(l.indexOf('بسیار')>=0) return 'vgood2';
+  if(l.indexOf('خوب')>=0) return 'vgood';
+  return 'vmid';
+}
+function ccEstkNoteLine(note){
+  if(!note) return '';
+  let nv='';
+  if(note.indexOf('بسیار بد')>=0) nv='بسیار بد';
+  else if(note.indexOf('خوب نیست')>=0) nv='خوب نیست';
+  else if(note.indexOf('بد')>=0) nv='بد';
+  else if(note.indexOf('میانه')>=0) nv='میانه';
+  else if(note.indexOf('خوب')>=0) nv='خوب';
+  if(!nv) return '';
+  return `<div class="cc-estk-note">⚖️ نظرِ دیگر (منابع دیگر برای همین صفحه): ${esc(nv)}</div>`;
+}
+function ccEstkDraw(){
+  if(!ccEstkReady()){ ccToast('فایلِ استخاره هنوز کامل بارگذاری نشده 📖'); return; }
+  const e=ESTEKHARE_PAGES[ccEstkRand()];
+  __estkLast={e:e, cat:CC_ESTK_CATS[ccEstkCatIdx()]};
+  ccEstkResultPage(e);
+}
+function ccEstkResultPage(e){
+  const cat=CC_ESTK_CATS[ccEstkCatIdx()];
+  const txt=e[cat.field]||'';
+  render(`${backBtn('showHome()')}${pageHead('📖','استخاره‌ی تو')}
+    <div class="pg-person">📖 صفحه‌ی ${toFa(e.p)} — سوره‌ی ${esc(e.s)} — آیه‌ی ${esc(toFa(String(e.a||'')))}</div>
+    <div class="card orn center">
+      <div class="cc-verd ${ccEstkLvClass(e.lv)}">${esc(e.v)}</div>
+      <div class="cc-ayah">${esc(e.q)}</div>
+      <div class="cc-estk-tr">${esc(e.tr)}</div>
+    </div>
+    <div class="card">
+      <div class="cc-sec">${cat.g} ${cat.title}</div>
+      <div class="cc-msg"><p>${esc(txt)}</p></div>
+      ${ccEstkNoteLine(e.n)}
+      <div class="cc-estk-src">منبع: مرکز تحقیقات رایانه‌ای قائمیه اصفهان (ghbook.ir) — خطِ عثمان طه، صفحاتِ فرد</div>
+      <div class="cc-share-row">
+        <button class="btn" onclick="ccEstkShare()">🖼 کارت اشتراک‌گذاری</button>
+        <button class="btn secondary" onclick="showEstekhare()">📖 استخاره دیگر</button>
+      </div>
+    </div>
+    <p class="small-note center">استخاره را در کنارِ مشورت و تفکّر به کار ببر؛ نتیجه را به‌تنهایی ملاکِ تصمیم نگیر.</p>`);
+  try{ window.scrollTo(0,0); }catch(err){}
+}
+function ccEstkShare(){
+  if(!__estkLast) return;
+  const e=__estkLast.e, cat=__estkLast.cat;
+  ccShareCard({
+    title:'📖 استخاره با قرآن',
+    sub:'صفحه‌ی '+toFa(e.p)+' — '+e.s+' — '+e.v,
+    lines:[cat.title+': '+String(e[cat.field]||'').slice(0,330)],
+    art:'icons/menu/icon_estekhare.webp',
+    file:'estekhare'
   });
 }
